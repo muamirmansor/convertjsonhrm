@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convert JSON Code (Created by AmirCreative21)</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f0f2f5; padding: 20px; color: #333; }
+        
+        /* Input Area */
+        .input-section { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 25px; max-width: 1200px; margin-left: auto; margin-right: auto; }
+        textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-family: monospace; font-size: 12px; }
+        button { background-color: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        button:hover { background-color: #0056b3; }
+        button.clear-btn { background-color: #6c757d; margin-left: 10px; }
+        
+        /* Table Styles */
+        .table-container { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); width: 100%; max-width: 1200px; margin: 0 auto; display: none; }
+        .header-row { display: flex; background-color: #fff; padding: 15px 10px; font-weight: bold; border-bottom: 2px solid #f0f0f0; color: #555; text-align: center; }
+        .data-row { display: flex; padding: 20px 10px; border-bottom: 1px solid #eee; align-items: flex-start; }
+        .data-row:hover { background-color: #f9f9f9; }
+
+        /* Columns */
+        .col-idx { width: 30px; text-align: center; color: #888; padding-top: 10px; }
+        .col-profile { flex: 3; text-align: left; padding-right: 15px; }
+        .col-metrics { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        /* CDC Column removed from styles */
+
+        /* Content Styles */
+        .profile-wrapper { display: flex; gap: 15px; }
+        .avatar { min-width: 50px; height: 50px; background: #37474f; border-radius: 50%; overflow: hidden; }
+        .name-text { font-weight: 800; color: #445; font-size: 0.95em; text-transform: uppercase; }
+        .id-text { font-size: 0.8em; color: #1e88e5; font-family: monospace; font-weight: 600; margin-top: 2px; display: inline-block; background: #e3f2fd; padding: 0 4px; border-radius: 3px; }
+        .position-text { color: #889; font-size: 0.85em; margin-top: 4px; line-height: 1.2; }
+        .total-score { margin-top: 15px; font-weight: 700; color: #444; font-size: 0.9em; }
+        .score-big { font-size: 1.4em; color: #2c3e50; font-weight: 800; }
+        
+        /* Badges */
+        .badge-weight { background: #f1f3f5; padding: 6px 0; width: 80%; border-radius: 4px; font-weight: 700; font-size: 0.9em; text-align: center; }
+        .badge-score { background: #463c55; color: white; padding: 6px 15px; border-radius: 4px; font-weight: bold; font-size: 1.1em; text-align: center; }
+        .status-text { font-size: 0.8em; font-weight: bold; color: #666; text-align: center; }
+        .sub-metric-row { display: flex; justify-content: space-between; width: 90%; background: #f8f9fa; padding: 4px 8px; border-radius: 4px; font-size: 0.8em; font-weight: 600; color: #555; }
+        .sub-val-red { background: #d63031; color: white; padding: 1px 6px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="input-section">
+        <h2>Convert JSON Code (Created by AmirCreative21)</h2>
+        <p>Paste code JSON didalam box ini dan tekan Jana</p>
+        <textarea id="jsonInput" placeholder='Paste kod di sini...'></textarea>
+        <br>
+        <button onclick="janaVisual()">Jana</button>
+        <button class="clear-btn" onclick="clearInput()">Padam</button>
+    </div>
+
+    <div class="table-container" id="resultContainer">
+        <div class="header-row">
+            <div class="col-idx">#</div>
+            <div class="col-profile">Maklumat PYD</div>
+            <div class="col-metrics">SKU</div>
+            <div class="col-metrics">Nilai Sepunya</div>
+            <div class="col-metrics">Komp. Fungsian</div>
+            <div class="col-metrics">Komp. Tingkah Laku</div>
+            <div class="col-metrics">Penglibatan</div>
+            </div>
+        <div id="data-list"></div>
+    </div>
+
+    <script>
+        function formatNum(num) {
+            return parseFloat(num).toString();
+        }
+
+        function clearInput() {
+            document.getElementById('jsonInput').value = '';
+            document.getElementById('resultContainer').style.display = 'none';
+        }
+
+        function janaVisual() {
+            let inputVal = document.getElementById('jsonInput').value.trim();
+            const resultContainer = document.getElementById('resultContainer');
+            const listContainer = document.getElementById('data-list');
+            
+            listContainer.innerHTML = ''; // Reset
+
+            if (!inputVal) {
+                alert("Sila masukkan kod dahulu.");
+                return;
+            }
+
+            // 1. Pembaikan Automatik
+            inputVal = inputVal.replace(/[\u201C\u201D]/g, '"'); 
+
+            try {
+                let records = [];
+                let parsedObj;
+
+                try {
+                    parsedObj = JSON.parse(inputVal);
+                } catch (e) {
+                    throw new Error("Format JSON rosak. Pastikan anda copy semua kurungan { }.");
+                }
+
+                // 2. Logic Mengesan Struktur Data
+                if (parsedObj.d) {
+                    if (typeof parsedObj.d === 'string') {
+                        try {
+                            const innerData = JSON.parse(parsedObj.d);
+                            records = innerData.data;
+                        } catch (e) {
+                            console.error(e);
+                            alert("Ralat membaca data dalaman 'd'.");
+                            return;
+                        }
+                    } else if (parsedObj.d.data) {
+                        records = parsedObj.d.data; 
+                    } else {
+                        records = parsedObj.d; 
+                    }
+                } else if (parsedObj.data) {
+                    records = parsedObj.data;
+                } else if (Array.isArray(parsedObj)) {
+                    records = parsedObj;
+                } else {
+                    alert("Struktur data tidak dikenali. Pastikan ada 'data' atau 'd'.");
+                    return;
+                }
+
+                if (!records || records.length === 0) {
+                    alert("Tiada rekod dijumpai dalam data tersebut.");
+                    return;
+                }
+
+                // 3. Render Data
+                records.forEach((item, index) => {
+                    const rowHtml = `
+                    <div class="data-row">
+                        <div class="col-idx">${index + 1}</div>
+                        <div class="col-profile">
+                            <div class="profile-wrapper">
+                                <div class="avatar">
+                                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(item.CONm)}&background=random&color=fff&size=128" style="width:100%; height:100%;" alt="Img">
+                                </div>
+                                <div>
+                                    <div class="name-text">${item.CONm}</div>
+                                    <div class="id-text">COID: ${item.COID}</div>
+                                    <div class="position-text">${item.APTitle || ''}</div>
+                                    <div class="total-score">
+                                        MARKAH KESELURUHAN: <span class="score-big">${formatNum(item.TotalRating)}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-metrics">
+                            <div class="badge-weight">${formatNum(item.SKUWtgMark)}%</div>
+                            <div class="badge-score">${formatNum(item.SKU_Marks)}%</div>
+                            <div class="status-text">${item.Status_SKU}</div>
+                        </div>
+
+                        <div class="col-metrics">
+                            <div class="badge-weight">${formatNum(item.NSWtgMark)}%</div>
+                            <div class="badge-score" style="background:#eee; color:#333; font-size:1em;">${formatNum(item.NSWtgMark)}%</div>
+                            <div class="sub-metric-row"><span>Kendiri</span> <span class="sub-val-red">${item.MarkKendiri}</span></div>
+                            <div class="sub-metric-row"><span>M.Balas</span> <span class="sub-val-red">${item.MarkRespond}</span></div>
+                            <div class="status-text" style="margin-top:5px;">${item.NilaiSepunya || 'Belum Dinilai'}</div>
+                        </div>
+
+                        <div class="col-metrics">
+                            <div class="badge-weight">${formatNum(item.KFWtgMark)}%</div>
+                            <div class="badge-score">${formatNum(item.Fungsian_Marks)}/${formatNum(item.TotalFungsian_Marks)}</div>
+                            <div class="status-text">${item.Status_Fungsian}</div>
+                        </div>
+
+                        <div class="col-metrics">
+                            <div class="badge-weight">${formatNum(item.KTLWtgMark)}%</div>
+                            <div class="badge-score">${formatNum(item.Generik_Marks)}</div>
+                            <div class="status-text">${item.Status_Generik}</div>
+                        </div>
+
+                        <div class="col-metrics">
+                            <div class="badge-weight">${formatNum(item.PSWtgMark)}%</div>
+                            <div class="badge-score">${formatNum(item.Penglibatan_Marks)}</div>
+                            <div class="status-text">${item.Status_Penglibatan}</div>
+                        </div>
+                        
+                        </div>`;
+                    listContainer.innerHTML += rowHtml;
+                });
+
+                resultContainer.style.display = "block"; // Paparkan jadual
+
+            } catch (e) {
+                console.error(e);
+                alert("Ralat Kritical: " + e.message);
+            }
+        }
+    </script>
+</body>
+</html>
